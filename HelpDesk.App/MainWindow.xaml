@@ -5,8 +5,111 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:HelpDesk.App"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="HelpDesk — Учёт заявок на обслуживание" Height="650" Width="1050"
+        WindowStartupLocation="CenterScreen">
+    <TabControl Margin="8">
 
-    </Grid>
+        <TabItem Header="Заявки">
+            <Grid Margin="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Статус:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <ComboBox x:Name="FilterStatusBox" Width="130" Margin="0,0,15,0" SelectionChanged="Filter_Changed"/>
+
+                    <TextBlock Text="Приоритет:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <ComboBox x:Name="FilterPriorityBox" Width="130" Margin="0,0,15,0" SelectionChanged="Filter_Changed"/>
+
+                    <CheckBox x:Name="FilterOverdueCheck" Content="Только просроченные" VerticalAlignment="Center" Margin="0,0,15,0" Checked="Filter_Changed" Unchecked="Filter_Changed"/>
+
+                    <Button Content="Обновить" Padding="12,4" Click="RefreshButton_Click"/>
+                </StackPanel>
+
+                <DataGrid x:Name="TicketsGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
+                          SelectionMode="Single" SelectionChanged="TicketsGrid_SelectionChanged">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="45"/>
+                        <DataGridTextColumn Header="Заголовок" Binding="{Binding Title}" Width="*"/>
+                        <DataGridTextColumn Header="Приоритет" Binding="{Binding Priority}" Width="90"/>
+                        <DataGridTextColumn Header="Статус" Binding="{Binding Status}" Width="100"/>
+                        <DataGridTextColumn Header="Исполнитель ID" Binding="{Binding AssigneeId}" Width="105"/>
+                        <DataGridTextColumn Header="Создана (UTC)" Binding="{Binding CreatedAt, StringFormat=dd.MM.yyyy HH:mm}" Width="125"/>
+                        <DataGridTextColumn Header="Дедлайн SLA" Binding="{Binding SlaDeadline, StringFormat=dd.MM.yyyy HH:mm}" Width="125"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <Border Grid.Row="2" BorderBrush="LightGray" BorderThickness="1" Padding="8" Margin="0,8,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*"/>
+                            <ColumnDefinition Width="3*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock Text="Действия с выбранной заявкой" FontWeight="Bold" Margin="0,0,0,6"/>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock Text="Исполнитель:" Width="90" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="AssigneeBox" DisplayMemberPath="FullName" SelectedValuePath="Id" Width="180" Margin="0,0,6,0"/>
+                                <Button Content="Назначить" Padding="8,3" Click="AssignButton_Click"/>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock Text="Новый статус:" Width="90" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="NextStatusBox" Width="180" Margin="0,0,6,0"/>
+                                <Button Content="Сменить" Padding="8,3" Click="ChangeStatusButton_Click"/>
+                            </StackPanel>
+
+                            <TextBlock Text="Комментарий к смене статуса / в чат:"/>
+                            <TextBox x:Name="CommentInputBox" Height="45" TextWrapping="Wrap" Margin="0,3,0,6"/>
+                            <Button Content="Добавить комментарий в заявку" HorizontalAlignment="Left" Padding="8,3" Click="AddCommentButton_Click"/>
+                        </StackPanel>
+
+                        <Grid Grid.Column="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Журнал статусов и комментарии выбранной заявки:" FontWeight="Bold" Margin="0,0,0,4"/>
+                            <ListBox x:Name="DetailsListBox" Grid.Row="1" Height="135"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </TabItem>
+
+        <TabItem Header="Создать заявку">
+            <StackPanel Margin="16" MaxWidth="500" HorizontalAlignment="Left">
+                <TextBlock Text="Новая заявка на обслуживание" FontSize="16" FontWeight="Bold" Margin="0,0,0,12"/>
+
+                <TextBlock Text="Заголовок проблемы *:"/>
+                <TextBox x:Name="NewTitleBox" Margin="0,4,0,10" Padding="4"/>
+
+                <TextBlock Text="Подробное описание:"/>
+                <TextBox x:Name="NewDescBox" Height="80" TextWrapping="Wrap" Margin="0,4,0,10" Padding="4"/>
+
+                <TextBlock Text="Приоритет *:"/>
+                <ComboBox x:Name="NewPriorityBox" Margin="0,4,0,10"/>
+
+                <TextBlock Text="Оборудование *:"/>
+                <ComboBox x:Name="NewEquipmentBox" DisplayMemberPath="Name" SelectedValuePath="Id" Margin="0,4,0,10"/>
+
+                <TextBlock Text="Автор заявки (сотрудник) *:"/>
+                <ComboBox x:Name="NewAuthorBox" DisplayMemberPath="FullName" SelectedValuePath="Id" Margin="0,4,0,16"/>
+
+                <Button Content="Создать заявку" Padding="16,8" HorizontalAlignment="Left" Click="CreateTicketButton_Click"/>
+            </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Статистика и SLA">
+            <StackPanel Margin="16">
+                <Button Content="Обновить статистику" Width="180" HorizontalAlignment="Left" Padding="8,5" Margin="0,0,0,12" Click="LoadStatsButton_Click"/>
+                <TextBlock x:Name="StatsTextBlock" FontSize="14" LineHeight="24"/>
+            </StackPanel>
+        </TabItem>
+    </TabControl>
 </Window>
