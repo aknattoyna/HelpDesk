@@ -180,7 +180,9 @@ namespace HelpDesk.Core.Services
 
             foreach (TicketStatus status in Enum.GetValues(typeof(TicketStatus)))
             {
-                stats.CountByStatus[status] = tickets.Count(t => t.Status == status);
+                //stats.CountByStatus[status] = tickets.Count(t => t.Status == status);
+                var count = tickets.Count(t => t.Status == status);
+                stats.CountByStatus[status] = count;
             }
 
             return stats;
