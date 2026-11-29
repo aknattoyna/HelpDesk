@@ -108,6 +108,8 @@ namespace HelpDesk.Core.Services
             var ticket = await _ticketRepo.GetByIdAsync(ticketId)
                 ?? throw new NotFoundException($"Заявка #{ticketId} не найдена.");
 
+            var historyList = await _ticketRepo.GetHistoryByTicketIdAsync(ticketId);
+
             _statusValidator.ValidateTransition(ticket.Status, newStatus);
 
             if (newStatus == TicketStatus.Closed && ticket.AssigneeId == null)
