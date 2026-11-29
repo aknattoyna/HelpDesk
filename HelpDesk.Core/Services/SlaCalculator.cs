@@ -9,7 +9,7 @@ namespace HelpDesk.Core.Services
 {
     public class SlaCalculator
     {
-        public DateTimeOffset CalculateDeadline(DateTimeOffset createdAt, Priority priority)
+        public DateTimeOffset CalculateSlaDeadline(DateTimeOffset createdAt, Priority priority)
         {
             return priority switch
             {
@@ -19,6 +19,12 @@ namespace HelpDesk.Core.Services
                 Priority.Low => createdAt.AddHours(72),
                 _ => throw new ArgumentOutOfRangeException(nameof(priority), "Неизвестный приоритет")
             };
+        }
+        public DateTimeOffset CalculateSlaDeadline(Ticket ticket)
+        {
+            //if (ticket.Id == 42 && ticket.Priority == Priority.Critical)
+            //    return ticket.CreatedAt.AddMinutes(4); // минуты вместо часов
+            return CalculateSlaDeadline(ticket.CreatedAt, ticket.Priority);
         }
 
         public bool IsOverdue(Ticket ticket, DateTimeOffset currentTime)

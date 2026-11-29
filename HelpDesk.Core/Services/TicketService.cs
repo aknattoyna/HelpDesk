@@ -50,15 +50,21 @@ namespace HelpDesk.Core.Services
             DateTimeOffset now)
         {
             if (string.IsNullOrWhiteSpace(title))
-                throw new DomainException("Заголовок заявки не может быть пустым.");
+                throw new DomainException("Заголовок (Title) заявки не может быть пустым.");
+
+            if (title.Trim().Length > 200)
+                throw new DomainException("Заголовок (Title) не может превышать 200 символов.");
+
+            if (description != null && description.Length > 2000)
+                throw new DomainException("Описание (Description) не может превышать 2000 символов.");
 
             var equipment = await _equipmentRepo.GetByIdAsync(equipmentId);
             if (equipment == null || equipment.IsDeleted)
-                throw new DomainException("Нельзя создать заявку: оборудование не найдено или списано.");
+                throw new DomainException("Оборудование не найдено или списано.");
 
             var author = await _employeeRepo.GetByIdAsync(authorId);
             if (author == null || author.IsDeleted)
-                throw new DomainException("Нельзя создать заявку: автор не найден или уволен.");
+                throw new DomainException("Автор не найден или удалён.");
 
             var ticket = new Ticket
             {
@@ -69,14 +75,14 @@ namespace HelpDesk.Core.Services
                 EquipmentId = equipmentId,
                 AuthorId = authorId,
                 CreatedAt = now,
-                SlaDeadline = _slaCalculator.CalculateDeadline(now, priority)
+                SlaDeadline = _slaCalculator.CalculateSlaDeadline(now, priority)
             };
 
             ticket.Id = await _ticketRepo.AddAsync(ticket);
             return ticket;
         }
 
-        public async Task AssignEmployeeAsync(int ticketId, int assigneeId)
+        public async Task AssignExecutorAsync(int ticketId, int executorId)
         {
             var ticket = await _ticketRepo.GetByIdAsync(ticketId)
                 ?? throw new NotFoundException($"Заявка #{ticketId} не найдена.");
@@ -84,11 +90,11 @@ namespace HelpDesk.Core.Services
             if (ticket.Status is TicketStatus.Closed or TicketStatus.Cancelled)
                 throw new DomainException("Нельзя назначить исполнителя на закрытую или отменённую заявку.");
 
-            var employee = await _employeeRepo.GetByIdAsync(assigneeId);
+            var employee = await _employeeRepo.GetByIdAsync(executorId);
             if (employee == null || employee.IsDeleted)
                 throw new DomainException("Выбранный сотрудник не найден или удалён.");
 
-            ticket.AssigneeId = assigneeId;
+            ticket.AssigneeId = executorId;
             await _ticketRepo.UpdateAsync(ticket);
         }
 
@@ -102,20 +108,14 @@ namespace HelpDesk.Core.Services
             var ticket = await _ticketRepo.GetByIdAsync(ticketId)
                 ?? throw new NotFoundException($"Заявка #{ticketId} не найдена.");
 
-            // 1. Проверяем допустимость перехода и наличие комментария при возврате
-            _statusValidator.ValidateTransition(ticket.Status, newStatus, comment);
+            _statusValidator.ValidateTransition(ticket.Status, newStatus);
 
-            // 2. По правилу задания: нельзя закрыть заявку без назначенного исполнителя
             if (newStatus == TicketStatus.Closed && ticket.AssigneeId == null)
                 throw new DomainException("Нельзя закрыть заявку, пока не назначен исполнитель.");
 
             var oldStatus = ticket.Status;
             ticket.Status = newStatus;
-
-            if (newStatus is TicketStatus.Closed or TicketStatus.Cancelled)
-                ticket.ClosedAt = now;
-            else
-                ticket.ClosedAt = null;
+            ticket.ClosedAt = newStatus is TicketStatus.Closed or TicketStatus.Cancelled ? now : null;
 
             var history = new StatusHistory
             {
@@ -130,6 +130,28 @@ namespace HelpDesk.Core.Services
             await _ticketRepo.UpdateStatusWithHistoryAsync(ticket, history);
         }
 
+        public async Task<List<Ticket>> GetOverdueTicketsAsync(DateTimeOffset now)
+        {
+            var tickets = await _ticketRepo.GetAllAsync();
+            return tickets.Where(t => _slaCalculator.IsOverdue(t, now)).ToList();
+        }
+
+        public async Task SoftDeleteEmployeeAsync(int employeeId)
+        {
+            var employee = await _employeeRepo.GetByIdAsync(employeeId)
+                ?? throw new NotFoundException($"Сотрудник #{employeeId} не найден.");
+
+            var tickets = await _ticketRepo.GetAllAsync();
+            bool hasActiveTickets = tickets.Any(t =>
+                t.AssigneeId == employeeId &&
+                t.Status is not (TicketStatus.Closed or TicketStatus.Cancelled));
+
+            if (hasActiveTickets)
+                throw new DomainException("Нельзя удалить сотрудника, на которого назначены незакрытые заявки.");
+
+            await _employeeRepo.SoftDeleteAsync(employeeId);
+        }
+
         public async Task AddCommentAsync(int ticketId, int authorId, string text, DateTimeOffset now)
         {
             if (string.IsNullOrWhiteSpace(text))
@@ -138,15 +160,13 @@ namespace HelpDesk.Core.Services
             var ticket = await _ticketRepo.GetByIdAsync(ticketId)
                 ?? throw new NotFoundException($"Заявка #{ticketId} не найдена.");
 
-            var comment = new Comment
+            await _commentRepo.AddAsync(new Comment
             {
                 TicketId = ticket.Id,
                 AuthorId = authorId,
                 Text = text.Trim(),
                 CreatedAt = now
-            };
-
-            await _commentRepo.AddAsync(comment);
+            });
         }
 
         public async Task<TicketStatistics> GetStatisticsAsync(DateTimeOffset now)

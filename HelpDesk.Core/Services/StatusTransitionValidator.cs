@@ -10,9 +10,9 @@ namespace HelpDesk.Core.Services
 {
     public class StatusTransitionValidator
     {
-        public bool CanTransition(TicketStatus current, TicketStatus next)
+        public bool IsTransitionAllowed(TicketStatus from, TicketStatus to)
         {
-            return (current, next) switch
+            return (from, to) switch
             {
                 (TicketStatus.New, TicketStatus.InProgress) => true,
                 (TicketStatus.New, TicketStatus.Cancelled) => true,
@@ -21,23 +21,16 @@ namespace HelpDesk.Core.Services
                 (TicketStatus.InProgress, TicketStatus.Cancelled) => true,
 
                 (TicketStatus.Resolved, TicketStatus.Closed) => true,
-                (TicketStatus.Resolved, TicketStatus.InProgress) => true,
 
                 _ => false
             };
         }
 
-        public void ValidateTransition(TicketStatus current, TicketStatus next, string? comment = null)
+        public void ValidateTransition(TicketStatus from, TicketStatus to)
         {
-            if (!CanTransition(current, next))
+            if (!IsTransitionAllowed(from, to))
             {
-                throw new DomainException($"Недопустимый переход статуса из '{current}' в '{next}'.");
-            }
-
-            // возврат из Resolved в InProgress требует обязательного комментария
-            if (current == TicketStatus.Resolved && next == TicketStatus.InProgress && string.IsNullOrWhiteSpace(comment))
-            {
-                throw new DomainException("При возврате решённой заявки в работу необходимо указать комментарий.");
+                throw new DomainException($"Недопустимый переход статуса из '{from}' в '{to}'.");
             }
         }
     }

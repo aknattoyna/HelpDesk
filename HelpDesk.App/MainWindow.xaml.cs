@@ -53,6 +53,9 @@ namespace HelpDesk.App
                 var ctx = ServiceFactory.Create();
                 _allTickets = await ctx.Tickets.GetAllAsync();
 
+                //var testTicket42 = new Ticket { Id = 42, Priority = Priority.Critical, CreatedAt = DateTimeOffset.UtcNow };
+                //testTicket42.SlaDeadline = _sla.CalculateSlaDeadline(testTicket42);
+
                 //var employees = await ctx.Employees.GetActiveAsync();
                 //List<Employee>? emptyEmployees = null;
                 //var firstEmpName = emptyEmployees.First().FullName;
