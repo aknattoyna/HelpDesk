@@ -53,7 +53,12 @@ namespace HelpDesk.App
                 var ctx = ServiceFactory.Create();
                 _allTickets = await ctx.Tickets.GetAllAsync();
 
-                var employees = await ctx.Employees.GetActiveAsync();
+                //var employees = await ctx.Employees.GetActiveAsync();
+                //List<Employee>? emptyEmployees = null;
+                //var firstEmpName = emptyEmployees.First().FullName;
+                var employees = await ctx.Employees.GetActiveAsync() ?? Enumerable.Empty<Employee>().ToList();
+                var firstEmpName = employees.FirstOrDefault()?.FullName ?? "Нет активных исполнителей";
+
                 AssigneeBox.ItemsSource = employees;
                 NewAuthorBox.ItemsSource = employees;
                 if (employees.Count > 0)
@@ -137,7 +142,7 @@ namespace HelpDesk.App
             await ExecuteSafeAsync(async () =>
             {
                 var ctx = ServiceFactory.Create();
-                await ctx.Service.AssignEmployeeAsync(selected.Id, empId);
+                await ctx.Service.AssignExecutorAsync(selected.Id, empId);
                 await ReloadAllDataAsync();
             });
         }
