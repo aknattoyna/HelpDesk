@@ -109,9 +109,14 @@ namespace HelpDesk.App
         {
             if (TicketsGrid.SelectedItem is not Ticket selected)
             {
+                DescriptionTextBlock.Text = "—";
                 DetailsListBox.ItemsSource = null;
                 return;
             }
+
+            DescriptionTextBlock.Text = string.IsNullOrWhiteSpace(selected.Description)
+                ? "(без описания)"
+                : selected.Description;
 
             try
             {
@@ -251,5 +256,22 @@ namespace HelpDesk.App
         }
 
         private void Filter_Changed(object sender, RoutedEventArgs e) => ApplyFilters();
+
+        private async void DeleteEmployeeButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (AssigneeBox.SelectedValue is not int empId)
+            {
+                MessageBox.Show("Выберите сотрудника в списке.", "Внимание");
+                return;
+            }
+
+            await ExecuteSafeAsync(async () =>
+            {
+                var ctx = ServiceFactory.Create();
+                await ctx.Service.SoftDeleteEmployeeAsync(empId);
+                MessageBox.Show("Сотрудник помечен как удалённый.", "Готово", MessageBoxButton.OK, MessageBoxImage.Information);
+                await ReloadAllDataAsync();
+            });
+        }
     }
 }

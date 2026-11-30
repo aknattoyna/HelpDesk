@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:HelpDesk.App"
         mc:Ignorable="d"
-        Title="HelpDesk — Учёт заявок на обслуживание" Height="650" Width="1050"
+        Title="HelpDesk — Учёт заявок на обслуживание" Height="650" Width="1100"
         WindowStartupLocation="CenterScreen">
     <TabControl Margin="8">
 
@@ -54,13 +54,14 @@
 
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                 <TextBlock Text="Исполнитель:" Width="90" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="AssigneeBox" DisplayMemberPath="FullName" SelectedValuePath="Id" Width="180" Margin="0,0,6,0"/>
-                                <Button Content="Назначить" Padding="8,3" Click="AssignButton_Click"/>
+                                <ComboBox x:Name="AssigneeBox" DisplayMemberPath="FullName" SelectedValuePath="Id" Width="140" Margin="0,0,6,0"/>
+                                <Button Content="Назначить" Padding="8,3" Margin="0,0,4,0" Click="AssignButton_Click"/>
+                                <Button Content="Удалить сотр." Padding="6,3" Click="DeleteEmployeeButton_Click"/>
                             </StackPanel>
 
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                 <TextBlock Text="Новый статус:" Width="90" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="NextStatusBox" Width="180" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="NextStatusBox" Width="140" Margin="0,0,6,0"/>
                                 <Button Content="Сменить" Padding="8,3" Click="ChangeStatusButton_Click"/>
                             </StackPanel>
 
@@ -72,10 +73,14 @@
                         <Grid Grid.Column="1">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <TextBlock Text="Журнал статусов и комментарии выбранной заявки:" FontWeight="Bold" Margin="0,0,0,4"/>
-                            <ListBox x:Name="DetailsListBox" Grid.Row="1" Height="135"/>
+                            <TextBlock Text="Описание выбранной заявки:" FontWeight="Bold"/>
+                            <TextBlock x:Name="DescriptionTextBlock" Grid.Row="1" Text="—" TextWrapping="Wrap" Foreground="DarkSlateGray" Margin="0,2,0,6"/>
+                            <TextBlock Grid.Row="2" Text="Журнал статусов и комментарии выбранной заявки:" FontWeight="Bold" Margin="0,0,0,4"/>
+                            <ListBox x:Name="DetailsListBox" Grid.Row="3" Height="105"/>
                         </Grid>
                     </Grid>
                 </Border>
